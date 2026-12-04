@@ -70,7 +70,8 @@ PYTHONUNBUFFERED=1
 EOF
 chmod 600 /opt/myelectricaldata/.env
 cd /opt/myelectricaldata/apps/api
-$STD uv sync --locked --no-dev --no-install-project
+# uv.lock amont parfois en retard sur pyproject.toml (2.20.0) : sinon, résolution sans verrou
+$STD uv sync --locked --no-dev --no-install-project || $STD uv sync --no-dev --no-install-project
 msg_ok "Configured MyElectricalData Backend"
 
 msg_info "Applying Local Patches"

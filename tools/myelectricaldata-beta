@@ -133,7 +133,8 @@ deploy() {
   echo "$version" >"$VERSION_FILE"
   # L'environnement Python se crée à son emplacement définitif (chemins absolus dans .venv/bin)
   log "Installation des dépendances du backend"
-  (cd "$APP/apps/api" && uv sync --locked --no-dev --no-install-project -q) || rollback "installation du backend impossible"
+  # uv.lock amont parfois en retard sur pyproject.toml (2.20.0) : sinon, résolution sans verrou
+  (cd "$APP/apps/api" && { uv sync --locked --no-dev --no-install-project -q || uv sync --no-dev --no-install-project -q; }) || rollback "installation du backend impossible"
   systemctl start myelectricaldata || rollback "démarrage impossible"
   api_up || rollback "l'API ne répond pas après le démarrage"
   rm -rf "$APP.old"
