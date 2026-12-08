@@ -39,22 +39,25 @@ function update_script() {
     chmod +x /usr/local/bin/import-v1
   fi
 
-  # Badge de version de l'interface (mention BÊTA) : toujours à jour
+  # Badge de version de l'interface : toujours à jour
   mkdir -p /usr/local/share/myelectricaldata
   curl -fsSL https://raw.githubusercontent.com/Marlboro62/myelectricaldata-proxmox/main/tools/badge.js -o /usr/local/share/myelectricaldata/badge.js.new \
     && mv /usr/local/share/myelectricaldata/badge.js.new /usr/local/share/myelectricaldata/badge.js
   curl -fsSL https://raw.githubusercontent.com/Marlboro62/myelectricaldata-proxmox/main/tools/myelectricaldata-version -o /usr/local/bin/myelectricaldata-version.new \
     && mv /usr/local/bin/myelectricaldata-version.new /usr/local/bin/myelectricaldata-version && chmod +x /usr/local/bin/myelectricaldata-version
 
-  # Commande myelectricaldata-beta : toujours mise à jour ; une fois en bêta, « update » suit la bêta
-  if curl -fsSL https://raw.githubusercontent.com/Marlboro62/myelectricaldata-proxmox/main/tools/myelectricaldata-beta -o /usr/local/bin/myelectricaldata-beta.new; then
-    mv /usr/local/bin/myelectricaldata-beta.new /usr/local/bin/myelectricaldata-beta
-    chmod +x /usr/local/bin/myelectricaldata-beta
-  fi
-  if [[ -f /root/.myelectricaldata-beta ]]; then
-    /usr/local/bin/myelectricaldata-beta on
+  # La bêta n'existe plus : un conteneur encore en bêta repasse sur la dernière version stable
+  if [[ -f /root/.myelectricaldata-beta && -x /usr/local/bin/myelectricaldata-beta ]]; then
+    msg_info "Switching from Beta to Stable"
+    if /usr/local/bin/myelectricaldata-beta off; then
+      rm -f /usr/local/bin/myelectricaldata-beta
+      msg_ok "Switched to Stable"
+    else
+      msg_error "Switch to Stable failed (previous installation kept)"
+    fi
     exit
   fi
+  rm -f /usr/local/bin/myelectricaldata-beta /root/.myelectricaldata-beta
 
   if check_for_gh_release "myelectricaldata" "MyElectricalData/myelectricaldata_new"; then
     msg_info "Stopping MyElectricalData"
@@ -160,15 +163,7 @@ if command -v pveversion >/dev/null 2>&1; then
     read -rsp "MyElectricalData Client Secret: " var_med_client_secret
     echo
   fi
-  if [[ -z "${var_med_beta:-}" ]]; then
-    echo "Version à installer :"
-    echo "  1) Stable (recommandée)"
-    echo "  2) Bêta : nouveautés en test (celle de l'add-on MyElectricalData New Beta)"
-    read -rp "Votre choix [1] : " _med_choice
-    [[ "$_med_choice" == "2" ]] && var_med_beta="yes" || var_med_beta="no"
-    unset _med_choice
-  fi
-  export var_med_client_id var_med_client_secret var_med_beta
+  export var_med_client_id var_med_client_secret
 fi
 
 start

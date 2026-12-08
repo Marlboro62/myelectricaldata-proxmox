@@ -32,20 +32,17 @@ Installe **MyElectricalData new en mode client** dans un conteneur LXC Proxmox, 
 
 Le script crée le conteneur, installe PostgreSQL, le backend, l'interface web et le service, puis lance une première synchronisation de vos données Linky.
 
-> Vous utilisez Home Assistant OS ? Préférez l'add-on : [Marlboro62/hassio-addons](https://github.com/Marlboro62/hassio-addons).
-
 ## 🧩 Fait partie de l'écosystème MyElectricalData new
 
 Ces projets sont **non officiels**, maintenus par Marlboro62, sans lien avec l'équipe MyElectricalData. Ils s'appuient sur le [mode client de MyElectricalData new](https://github.com/MyElectricalData/myelectricaldata_new), relié à la passerelle [www.v2.myelectricaldata.fr](https://www.v2.myelectricaldata.fr).
 
 | Projet | Rôle |
 | --- | --- |
-| [Add-on Home Assistant](https://github.com/Marlboro62/hassio-addons) | Installe le mode client dans Home Assistant (interface web, synchro Linky/Tempo, PostgreSQL intégré) |
 | **Script Proxmox (LXC) (ce dépôt)** | Déploie le mode client dans un conteneur LXC Proxmox, sans Docker |
 | [Carte Lovelace](https://github.com/Marlboro62/content-card-linky-new) | Affiche conso, Tempo, coût et puissance max dans un tableau de bord Home Assistant |
 | [Carte Linky Appareils](https://github.com/Marlboro62/linky-appareils-card) | Coûts par circuit et par appareil (jour, mois, cycle), au tarif en cours |
 | [Carte Linky Solaire](https://github.com/Marlboro62/linky-solaire-card) | Produit, importé et exporté jour par jour, autoconsommation |
-| [Dashboards Grafana](https://github.com/Marlboro62/myelectricaldata-new-grafana) | Analyse la base PostgreSQL de l'add-on (Linky, Tempo, coûts) |
+| [Dashboards Grafana](https://github.com/Marlboro62/myelectricaldata-new-grafana) | Analyse la base PostgreSQL du mode client (Linky, Tempo, coûts) |
 
 ---
 
@@ -78,9 +75,8 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/Marlboro62/myelectricald
 1. Le script vous demande d'abord votre **Client ID**, puis votre **Client Secret** : collez-les et validez avec **Entrée**
    - Le secret ne s'affiche pas pendant la saisie, c'est normal (comme un mot de passe)
    - Vous pouvez laisser vide et les ajouter plus tard (voir [Modifier les identifiants API](#modifier-les-identifiants-api))
-2. Choisissez la version : **1** (stable, recommandée) ou **2** (bêta, voir [Version bêta](#version-bêta-tests)) ; **Entrée** seule installe la stable
-3. Choisissez **Default Install** (ou **Advanced Install** pour changer l'ID, le stockage, l'IP, la RAM…)
-4. Patientez quelques minutes (la compilation de l'interface est l'étape la plus longue)
+2. Choisissez **Default Install** (ou **Advanced Install** pour changer l'ID, le stockage, l'IP, la RAM…)
+3. Patientez quelques minutes (la compilation de l'interface est l'étape la plus longue)
 
 ```
 🌐  http://192.168.1.XXX:8100
@@ -91,7 +87,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/Marlboro62/myelectricald
 Vous pouvez fournir les identifiants directement dans la commande :
 
 ```bash
-var_med_client_id="cli_xxxxxxxx" var_med_client_secret="xxxxxxxx" var_med_beta="no" \
+var_med_client_id="cli_xxxxxxxx" var_med_client_secret="xxxxxxxx" \
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Marlboro62/myelectricaldata-proxmox/main/ct/myelectricaldata.sh)"
 ```
 
@@ -118,7 +114,7 @@ Au premier démarrage, une synchronisation se lance automatiquement (jusqu'à 3 
 
 Vous pouvez aussi la lancer à la main depuis le **Tableau de bord → Récupérer**.
 
-> ℹ️ La passerelle limite chaque compte à **1000 requêtes par jour avec cache** et **50 sans cache** (remise à zéro à minuit UTC). Évitez de faire tourner plusieurs instances (LXC, add-on, Docker) avec les mêmes identifiants.
+> ℹ️ La passerelle limite chaque compte à **1000 requêtes par jour avec cache** et **50 sans cache** (remise à zéro à minuit UTC). Évitez de faire tourner plusieurs instances (LXC, Docker…) avec les mêmes identifiants.
 
 ### Modifier les identifiants API
 
@@ -176,32 +172,9 @@ Le script vérifie la dernière version de MyElectricalData, la télécharge, co
 
 La version installée est affichée en bas à gauche de l'interface, sous « Préférences » : point vert si à jour, orange avec 1 version de retard, rouge à partir de 2. Elle s'affiche aussi à la connexion de la console du conteneur.
 
-### Version bêta (tests)
+### Ancienne version bêta
 
-📖 **Tutoriel pas à pas avec captures : [Installer la bêta sur Proxmox](docs/tuto-beta.md)**
-
-La bêta apporte les nouveautés avant leur arrivée dans MyElectricalData, par exemple les **heures creuses saisonnières** (plages différentes l'hiver et l'été). C'est la même bêta que l'add-on Home Assistant « MyElectricalData New Beta ».
-
-**Nouveau conteneur** : choisissez **2) Bêta** pendant l'installation (ou `var_med_beta="yes"` dans la commande). Rien d'autre à faire.
-
-**Conteneur déjà installé**, dans la console du conteneur :
-
-```bash
-# Conteneur installé avant cette commande : la récupérer une fois
-curl -fsSL https://raw.githubusercontent.com/Marlboro62/myelectricaldata-proxmox/main/tools/myelectricaldata-beta -o /usr/local/bin/myelectricaldata-beta
-chmod +x /usr/local/bin/myelectricaldata-beta
-
-myelectricaldata-beta on       # passer en bêta (ou la mettre à jour)
-myelectricaldata-beta status   # version installée
-myelectricaldata-beta off      # revenir à la version stable
-```
-
-- Une sauvegarde de la base est faite avant chaque changement, dans `/root/backup-avant-beta-<date>.sql` (ou `backup-avant-stable-…`).
-- La nouvelle version est préparée à côté de l'ancienne : si un correctif ne s'applique pas, si la compilation échoue ou si le service ne redémarre pas, l'installation précédente est gardée ou rétablie.
-- Votre `.env` (identifiants API) est conservé.
-- Une fois en bêta, `update` suit la bêta. Le retour à la version stable n'est possible que si elle n'est pas plus ancienne que la bêta (sinon, attendez la prochaine version).
-
-Faites aussi une sauvegarde Proxmox (vzdump) du conteneur avant de passer en bêta. Retours et problèmes : [issues GitHub](https://github.com/Marlboro62/myelectricaldata-proxmox/issues).
+La bêta n'est plus proposée. Un conteneur installé en bêta repasse automatiquement sur la dernière version stable au prochain `update` (sauvegarde de la base faite avant, dans `/root/backup-avant-stable-<date>.sql`).
 
 ---
 
